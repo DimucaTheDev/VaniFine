@@ -1,6 +1,6 @@
 ﻿# VaniFine 
-![Tested on](https://badge.ttsalpha.com/api?label=Tested%20on&status=1.21.8&color=009E00)
-![Resource Pack Version](https://badge.ttsalpha.com/api?label=Resource%20Pack%20Version&status=55&color=ddd)
+![Tested on](https://badge.ttsalpha.com/api?label=Tested%20on&status=26.3&color=009E00)
+![Resource Pack Version](https://badge.ttsalpha.com/api?label=Resource%20Pack%20Version&status=89&color=ddd)
 ## What's This?
 This is a small but helpful tool that allows you to convert [CIT](https://modrinth.com/mod/cit-resewn)/OptiFine resource packs to a vanilla compatible ones.
 
@@ -30,7 +30,7 @@ expressions like `iregex:(Text A | Text B)` will be replaced with `Text A`, and 
 
 ## How to use
 1. Download the latest release from the [releases page](https://github.com/DimucaTheDev/VaniFine/releases)
-2. Install .NET 9.0 Runtime from the [official website](https://dotnet.microsoft.com/download/dotnet/9.0)
+2. Install .NET 10.0 Runtime from the [official website](https://dotnet.microsoft.com/download/dotnet/9.0)
 3. Start `VaniFine.exe`
 4. Select resource pack
 5. \*magic happens*
