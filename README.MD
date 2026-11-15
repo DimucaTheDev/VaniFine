@@ -4,6 +4,19 @@
 ## What's This?
 This is a small but helpful tool that allows you to convert [CIT](https://modrinth.com/mod/cit-resewn)/OptiFine resource packs to a vanilla compatible ones.
 
+> [!Warning]
+> This version on the `master` branch is not supported. Current development is active on the `rewrite-2` branch.
+>
+> Please note that when opening a new issue ticket, as it will probably not be fixed until branch merge.
+
+> [!IMPORTANT]
+> This program relies on active internet connection, and accesses these web-sites:
+> 1. `github.com`  for getting items' fallback model data
+> 2. `vf.cmdev.pw/map` for getting `Release version`--->`Resource pack version` map (see `DimucaTheDev/VaniFine-Api` repository)
+>
+> Inability to access these two resources may(and will) break this apps functionality. 
+
+
 ### Why it works?
 Since snapshot [25w03a](https://minecraft.wiki/w/Java_Edition_25w03a), a feature has been added that allows Minecraft client to select a specific model of an **item** among others, depending on its component value.
 For example, using a `minecraft:custom_name` component allows us to specify an item name in order to use this model
