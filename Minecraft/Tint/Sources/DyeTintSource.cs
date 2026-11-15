@@ -1,6 +1,6 @@
 ﻿using Newtonsoft.Json;
 
-namespace VaniFine.Minecraft.Tint;
+namespace VaniFine.Minecraft.Tint.Sources;
 
 public class DyeTintSource : TintSource
 {

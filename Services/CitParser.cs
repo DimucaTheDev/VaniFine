@@ -1,138 +1,154 @@
 ﻿using System.IO.Compression;
 using Serilog;
-using VaniFine.Extensions;
+using VaniFine.Utils;
 
 namespace VaniFine.Services;
 
 public class CitParser(ConvertationContext context)
 {
-    private ConvertationContext _context = context;
-
     public void ParseAllProperties()
     {
-        foreach (var entry in _context.CitConfigEntries)
+        foreach (var entry in context.CitConfigEntries)
         {
+            if (entry.Name.ToLowerInvariant() is "cit.properties" or "emissive.properties")
+            {
+                continue;
+            }
             var properties = new CitProperties { Entry = entry };
             var text = entry.ReadAllText();
 
             var lines = text.Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries)
                 .Select(l => l.Trim())
                 .Where(l => !l.StartsWith("#") && !l.StartsWith("!") && l.Contains('='));
-
-            foreach (var line in lines)
+            try
             {
-                int separatorIndex = line.IndexOf('=');
-                if (separatorIndex == -1) continue;
-
-                string key = line[..separatorIndex].Trim();
-                string value = line[(separatorIndex + 1)..].Trim();
-
-                if (key.Equals("type", StringComparison.OrdinalIgnoreCase))
+                foreach (var line in lines)
                 {
-                    properties.Type = Enum.Parse<PropertiesType>(value, true);
-                    continue;
+                    int separatorIndex = line.IndexOf('=');
+                    if (separatorIndex == -1) continue;
+
+                    string key = UnescapePropertiesText(line[..separatorIndex].Trim());
+                    string value = UnescapePropertiesText(line[(separatorIndex + 1)..].Trim());
+                    
+                    if (key.Equals("type", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.Type = Enum.Parse<PropertiesType>(value, true);
+                        continue;
+                    }
+
+                    if (key.Equals("weight", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.Weight = int.TryParse(value, out int w) ? w : 0;
+                        continue;
+                    }
+
+                    if (key.Equals("items", StringComparison.OrdinalIgnoreCase) ||
+                        key.Equals("matchItems", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.Items = value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Item.Parse)
+                            .ToList();
+                        continue;
+                    }
+
+                    if (key.Equals("hand", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.Hand = Enum.Parse<PlayerHand>(value, true);
+                        continue;
+                    }
+
+                    if (key.Equals("stackSize", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.StackSize = ParseRange(value);
+                        continue;
+                    }
+
+                    if (key.Equals("enchantmentLevels", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.EnchantmentLevels = ParseRange(value);
+                        continue;
+                    }
+
+                    if (key.Equals("enchantments", StringComparison.OrdinalIgnoreCase) ||
+                        key.Equals("enchantmentIDs", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.Enchantments = value.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+                        continue;
+                    }
+
+                    if (key.Equals("damage", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.Damage = ParseDamageFilter(value);
+                        continue;
+                    }
+
+                    if (key.Equals("texture", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.Texture = value;
+                        continue;
+                    }
+
+                    if (key.StartsWith("texture.", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.LayerTextures ??= new();
+                        string layerName = key["texture.".Length..];
+                        properties.LayerTextures[layerName] = value;
+                        continue;
+                    }
+
+                    if (key.Equals("model", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.Model = value;
+                        continue;
+                    }
+
+                    if (key.Equals("damageMask", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.DamageMask = int.TryParse(value, out int mask) ? mask : null;
+                        continue;
+                    }
+
+                    if (key.StartsWith("model.", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.ModelStates ??= new();
+                        string stateName = key["model.".Length..];
+                        properties.ModelStates[stateName] = value;
+                        continue;
+                    }
+
+                    if (key.StartsWith("nbt.", StringComparison.OrdinalIgnoreCase))
+                    {
+                        properties.CitNbts ??= new();
+                        properties.CitNbts[key] = value;
+                        continue;
+                    }
+
+                    if (key.StartsWith("components.", StringComparison.OrdinalIgnoreCase))
+                    {
+                        key = key.Replace("components.", string.Empty);
+                        key = key.Replace("\\", string.Empty);
+                        properties.CitComponents ??= new();
+                        properties.CitComponents[key] = value;
+                        continue;
+                    }
                 }
 
-                if (key.Equals("weight", StringComparison.OrdinalIgnoreCase))
+                if (properties.Items == null || properties.Items.Count == 0)
                 {
-                    properties.Weight = int.TryParse(value, out int w) ? w : 0;
-                    continue;
-                }
-
-                if (key.Equals("items", StringComparison.OrdinalIgnoreCase) ||
-                    key.Equals("matchItems", StringComparison.OrdinalIgnoreCase))
-                {
-                    properties.Items = value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Item.Parse)
-                        .ToList();
-                    continue;
-                }
-
-                if (key.Equals("hand", StringComparison.OrdinalIgnoreCase))
-                {
-                    properties.Hand = Enum.Parse<PlayerHand>(value, true);
-                    continue;
-                }
-
-                if (key.Equals("stackSize", StringComparison.OrdinalIgnoreCase))
-                {
-                    properties.StackSize = ParseRange(value);
-                    continue;
-                }
-
-                if (key.Equals("enchantmentLevels", StringComparison.OrdinalIgnoreCase))
-                {
-                    properties.EnchantmentLevels = ParseRange(value);
-                    continue;
-                }
-
-                if (key.Equals("enchantments", StringComparison.OrdinalIgnoreCase) ||
-                    key.Equals("enchantmentIDs", StringComparison.OrdinalIgnoreCase))
-                {
-                    properties.Enchantments = value.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
-                    continue;
-                }
-
-                if (key.Equals("damage", StringComparison.OrdinalIgnoreCase))
-                {
-                    properties.Damage = ParseDamageFilter(value);
-                    continue;
-                }
-
-                if (key.Equals("texture", StringComparison.OrdinalIgnoreCase))
-                {
-                    properties.Texture = value;
-                    continue;
-                }
-
-                if (key.StartsWith("texture.", StringComparison.OrdinalIgnoreCase))
-                {
-                    properties.LayerTextures ??= new();
-                    string layerName = key["texture.".Length..];
-                    properties.LayerTextures[layerName] = value;
-                    continue;
-                }
-
-                if (key.Equals("model", StringComparison.OrdinalIgnoreCase))
-                {
-                    properties.Model = value;
-                    continue;
-                }
-
-                if (key.StartsWith("model.", StringComparison.OrdinalIgnoreCase))
-                {
-                    properties.ModelStates ??= new();
-                    string stateName = key["model.".Length..];
-                    properties.ModelStates[stateName] = value;
-                    continue;
-                }
-
-                if (key.StartsWith("nbt.", StringComparison.OrdinalIgnoreCase))
-                {
-                    properties.CitNbts ??= new();
-                    properties.CitNbts[key] = value;
-                    continue;
-                }
-
-                if (key.StartsWith("components.", StringComparison.OrdinalIgnoreCase))
-                {
-                    key = key.Replace("components.", string.Empty);
-                    key = key.Replace("\\", string.Empty);
-                    properties.CitComponents ??= new();
-                    properties.CitComponents[key] = value;
-                    continue;
+                    string fileName = Path.GetFileNameWithoutExtension(entry.Name).ToLower();
+                    string ns = entry.FullName.Split(['\\', '/'])[1];
+                    var item = new Item(ns, fileName);
+                    properties.Items = [item];
+                    Log.Warning("Config {Path} doesnt specify an item. Will use {Item} instead", entry.FullName, item);
                 }
             }
-
-            if (properties.Items == null || properties.Items.Count == 0)
+            catch (Exception e)
             {
-                string fileName = Path.GetFileNameWithoutExtension(entry.Name).ToLower();
-                string ns = entry.FullName.Split(['\\', '/'])[1];
-                var item = new Item(ns, fileName);
-                properties.Items = [item];
-                Log.Warning("Config {Path} doesnt specify an item. Will use {Item} instead", entry.FullName, item);
+                Log.Error("An error occurred during CIT config procession: {Message} in {Path}", e.Message,
+                    entry.FullName);
+                continue;
             }
 
-            _context.CitConfigs.Add(properties);
+            context.CitConfigs.Add(properties);
 
             Log.Information("Parsed properties: {Path}", entry.FullName);
         }
@@ -140,7 +156,7 @@ public class CitParser(ConvertationContext context)
 
     public void GroupItems()
     {
-        _context.ItemConfigs = _context.CitConfigs
+        context.ItemConfigs = context.CitConfigs
             .Where(config => config.Items != null)
             .SelectMany(config => config.Items!.Select(itemId => new { ItemId = itemId.ToString(), Config = config }))
             .GroupBy(pair => pair.ItemId)
@@ -166,6 +182,54 @@ public class CitParser(ConvertationContext context)
         int max = (parts.Length > 1 && int.TryParse(parts[1], out int rMax)) ? rMax : int.MaxValue;
 
         return new Range(min, max);
+    }
+
+    private static string UnescapePropertiesText(string raw)
+    {
+        if (!raw.Contains('\\')) return raw; // fast path
+
+        var sb = new System.Text.StringBuilder(raw.Length);
+        for (int i = 0; i < raw.Length; i++)
+        {
+            if (raw[i] != '\\' || i == raw.Length - 1)
+            {
+                sb.Append(raw[i]);
+                continue;
+            }
+
+            char next = raw[i + 1];
+            switch (next)
+            {
+                case 'n':
+                    sb.Append('\n');
+                    i++;
+                    break;
+                case 't':
+                    sb.Append('\t');
+                    i++;
+                    break;
+                case 'r':
+                    sb.Append('\r');
+                    i++;
+                    break;
+                case 'f':
+                    sb.Append('\f');
+                    i++;
+                    break;
+                case 'u' when i + 5 < raw.Length &&
+                              Uri.IsHexDigit(raw[i + 2]) && Uri.IsHexDigit(raw[i + 3]) &&
+                              Uri.IsHexDigit(raw[i + 4]) && Uri.IsHexDigit(raw[i + 5]):
+                    sb.Append((char)Convert.ToInt32(raw.Substring(i + 2, 4), 16));
+                    i += 5;
+                    break;
+                default:
+                    sb.Append(next);
+                    i++;
+                    break;
+            }
+        }
+
+        return sb.ToString();
     }
 
     private DamageFilter ParseDamageFilter(string value)
@@ -196,7 +260,7 @@ public class CitParser(ConvertationContext context)
             set => field = value switch
             {
                 PropertiesType.Item => value,
-                _ => throw new NotImplementedException()
+                _ => throw new NotImplementedException($"{value} generation is not implemented")
             };
         } = PropertiesType.Item;
 
@@ -214,9 +278,9 @@ public class CitParser(ConvertationContext context)
 
         public Range? EnchantmentLevels { get; set; }
 
-        public Dictionary<string, object>? CitNbts { get; set; }
+        public Dictionary<string, object>? CitNbts { get; set; } = [];
 
-        public Dictionary<string, object>? CitComponents { get; set; }
+        public Dictionary<string, object>? CitComponents { get; set; } = [];
 
 
         public Dictionary<string, object> Components { get; set; } = [];
@@ -229,6 +293,8 @@ public class CitParser(ConvertationContext context)
         public string? Model { get; set; }
 
         public Dictionary<string, string>? ModelStates { get; set; }
+
+        public int? DamageMask { get; set; } //legacy
     }
 
     public record DamageFilter(int? Min, int? Max, bool IsPercentage);
@@ -254,7 +320,7 @@ public class CitParser(ConvertationContext context)
 
         public static Item Parse(string value)
         {
-            value = value.ToLower();
+            value = value.ToLowerInvariant();
             if (value.Contains(" ")) throw new ArgumentException("Invalid item name", nameof(value));
 
             int index = value.IndexOf(':');

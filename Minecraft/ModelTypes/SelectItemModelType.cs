@@ -12,6 +12,8 @@ public abstract class SelectItemModelType : ItemModelType
     [JsonProperty("fallback")] public required ItemModelType Fallback { get; set; }
 }
 
-public record SelectCaseMatch(
-    [property: JsonProperty("when")] object When,
-    [property: JsonProperty("model")] ItemModelType ItemModel);
+public class SelectCaseMatch
+{
+    [JsonProperty("when")] public object When { get; set; }
+    [JsonProperty("model")] public ItemModelType ItemModel { get; set; }
+}

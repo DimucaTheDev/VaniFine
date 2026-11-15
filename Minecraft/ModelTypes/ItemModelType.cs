@@ -1,7 +1,8 @@
 ﻿using Newtonsoft.Json;
+using VaniFine.Utils;
 
 namespace VaniFine.Minecraft.ModelTypes;
-
+ 
 public abstract class ItemModelType
 {
     [JsonProperty("type")]

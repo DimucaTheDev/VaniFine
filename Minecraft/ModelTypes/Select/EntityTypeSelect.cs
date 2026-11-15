@@ -2,5 +2,5 @@
 
 public class EntityTypeSelect : SelectItemModelType
 {
-    public override string Property => "minecraft:context_dimension";
+    public override string Property => "minecraft:context_entity_type";
 }

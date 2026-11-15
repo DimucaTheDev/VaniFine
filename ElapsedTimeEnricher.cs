@@ -6,11 +6,11 @@ namespace VaniFine;
 
 internal class ElapsedTimeEnricher : ILogEventEnricher
 {
-    private static readonly Stopwatch _stopwatch = Stopwatch.StartNew();
+    private static readonly Stopwatch Stopwatch = Stopwatch.StartNew();
 
     public void Enrich(LogEvent logEvent, ILogEventPropertyFactory propertyFactory)
     {
-        TimeSpan elapsed = _stopwatch.Elapsed;
+        TimeSpan elapsed = Stopwatch.Elapsed;
 
         string formattedTime = $"{(int)elapsed.TotalMinutes:D2}:{elapsed.Seconds:D2}.{elapsed.Milliseconds:D3}";
 

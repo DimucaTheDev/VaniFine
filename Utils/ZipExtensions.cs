@@ -1,6 +1,6 @@
 ﻿using System.IO.Compression;
 
-namespace VaniFine.Extensions;
+namespace VaniFine.Utils;
 
 public static class ZipExtensions
 {
